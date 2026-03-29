@@ -28,8 +28,8 @@ Clone into your pi extensions directory:
 
 ```bash
 cd ~/.pi/agent/extensions/
-git clone <repo-url> bhatti-browser
-cd bhatti-browser
+git clone https://github.com/sahil-shubham/pi-bhatti-browser.git
+cd pi-bhatti-browser
 npm install
 ```
 
