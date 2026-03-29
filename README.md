@@ -1,6 +1,6 @@
 # bhatti-browser
 
-A [pi](https://github.com/nichochar/pi-mono) extension that gives AI coding agents a real Chromium browser running inside a [Bhatti](https://github.com/sahil-shubham/bhatti) microVM sandbox. Each browser session is fully isolated in its own Firecracker VM — the entire VM state (cookies, localStorage, IndexedDB, service workers, open tabs) can be snapshot and restored in ~50ms.
+A [pi](https://github.com/badlogic/pi-mono) extension that gives AI coding agents a real Chromium browser running inside a [Bhatti](https://github.com/sahil-shubham/bhatti) microVM sandbox. Each browser session is fully isolated in its own Firecracker VM — the entire VM state (cookies, localStorage, IndexedDB, service workers, open tabs) can be snapshot and restored in ~50ms.
 
 ## How it works
 
