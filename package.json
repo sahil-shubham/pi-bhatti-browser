@@ -1,0 +1,15 @@
+{
+  "name": "pi-bhatti-browser",
+  "private": true,
+  "version": "3.0.0",
+  "type": "module",
+  "pi": {
+    "extensions": [
+      "./index.ts"
+    ]
+  },
+  "dependencies": {
+    "playwright": "^1.52.0",
+    "yaml": "^2.7.0"
+  }
+}
