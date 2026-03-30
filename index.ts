@@ -200,15 +200,13 @@ export default function (pi: ExtensionAPI) {
   }
 
   /**
-   * Ensure the base `browser-ready` checkpoint exists.
-   * Boots a sandbox from scratch, waits for CDP, checkpoints, then destroys.
+   * Create the base `browser-ready` checkpoint from scratch.
+   * Boots a fresh sandbox, waits for CDP, checkpoints, then destroys.
    */
-  async function ensureBaseCheckpoint(
+  async function createBaseCheckpoint(
     cfg: BhattiConfig,
     signal?: AbortSignal,
   ): Promise<void> {
-    if (await snapshotExists(cfg, BASE_CHECKPOINT)) return;
-
     const sandbox = await createSandbox(cfg);
     try {
       if (signal?.aborted) throw new Error("Cancelled");
@@ -223,14 +221,32 @@ export default function (pi: ExtensionAPI) {
   /**
    * Boot a browser sandbox. Resumes from a checkpoint (state or base),
    * connects Playwright over CDP, returns the proxied WS URL.
+   *
+   * If the base checkpoint fails to resume (e.g. corrupted/stale snapshot),
+   * it is deleted and rebuilt from scratch before retrying once.
    */
   async function bootBrowser(
     cfg: BhattiConfig,
     snapName: string,
     signal?: AbortSignal,
   ): Promise<string> {
-    const sandbox = await resumeSnapshot(cfg, snapName);
-    sandboxId = sandbox.id;
+    try {
+      const sandbox = await resumeSnapshot(cfg, snapName);
+      sandboxId = sandbox.id;
+    } catch (err: any) {
+      // For user-saved states, nothing we can rebuild — propagate the error.
+      if (snapName !== BASE_CHECKPOINT) {
+        throw err;
+      }
+
+      // Base checkpoint is broken — delete and rebuild from scratch, retry once.
+      try { await deleteSnapshot(cfg, BASE_CHECKPOINT); } catch {}
+      await createBaseCheckpoint(cfg, signal);
+
+      const sandbox = await resumeSnapshot(cfg, snapName);
+      sandboxId = sandbox.id;
+    }
+
     if (signal?.aborted) throw new Error("Cancelled");
 
     // Resumed snapshots have CDP already running, but the TCP listener
@@ -324,10 +340,14 @@ export default function (pi: ExtensionAPI) {
         }
         snapName = stateSnap;
       } else {
-        // Ensure the base checkpoint exists (one-time cost)
-        await ensureBaseCheckpoint(cfg, signal);
-        if (signal?.aborted) {
-          return { content: [{ type: "text", text: "Cancelled" }] };
+        // Ensure the base checkpoint exists (one-time cost).
+        // If it doesn't exist, create it. If it exists but is broken,
+        // bootBrowser will handle delete + rebuild + retry.
+        if (!(await snapshotExists(cfg, BASE_CHECKPOINT))) {
+          await createBaseCheckpoint(cfg, signal);
+          if (signal?.aborted) {
+            return { content: [{ type: "text", text: "Cancelled" }] };
+          }
         }
         snapName = BASE_CHECKPOINT;
       }
